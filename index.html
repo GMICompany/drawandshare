@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DrawAndShare - Create & Share Your Constellation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FFF9F0',
+                        'burnt-orange': '#C85A33',
+                        'dark-navy': '#1A1E2E',
+                        'warm-gray': '#4A4A4A',
+                    },
+                    fontFamily: {
+                        serif: ['Merriweather', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3 {
+            font-family: 'Merriweather', serif;
+        }
+        .star {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #FFF9F0;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(255, 249, 240, 0.8);
+            cursor: pointer;
+            transition: all 150ms ease-out;
+        }
+        .star:hover {
+            transform: scale(1.3);
+            box-shadow: 0 0 12px rgba(255, 249, 240, 1);
+        }
+        .constellation-canvas {
+            background: linear-gradient(180deg, #0F1419 0%, #1A1E2E 50%, #2A1E2E 100%);
+            border-radius: 1rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            cursor: crosshair;
+        }
+        .btn-primary {
+            background: #C85A33;
+            color: #FFF9F0;
+            transition: all 200ms ease-out;
+        }
+        .btn-primary:hover {
+            background: #A84825;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(200, 90, 51, 0.4);
+        }
+        .btn-secondary {
+            background: #FFF9F0;
+            color: #C85A33;
+            border: 2px solid #C85A33;
+            transition: all 200ms ease-out;
+        }
+        .btn-secondary:hover {
+            background: #C85A33;
+            color: #FFF9F0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(200, 90, 51, 0.4);
+        }
+        .example-constellation {
+            animation: fadeIn 400ms ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .watermark {
+            font-size: 14px;
+            color: rgba(255, 249, 240, 0.6);
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-cream">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-burnt-orange">DrawAndShare ✨</h1>
+            <nav class="hidden sm:flex gap-6 text-warm-gray font-medium">
+                <a href="#create" class="hover:text-burnt-orange transition-colors">Create</a>
+                <a href="#examples" class="hover:text-burnt-orange transition-colors">Examples</a>
+                <a href="https://twitter.com/intent/tweet?text=I%20just%20created%20my%20constellation%20on%20DrawAndShare%21%20%E2%9C%A8&url=" target="_blank" class="hover:text-burnt-orange transition-colors">Share</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
+        <div class="grid md:grid-cols-2 gap-12 items-center">
+            <!-- Left: Copy -->
+            <div class="space-y-6">
+                <h2 class="text-4xl sm:text-5xl font-bold text-dark-navy leading-tight">
+                    Create Your Own <span class="text-burnt-orange">Constellation</span>
+                </h2>
+                <p class="text-lg text-warm-gray leading-relaxed">
+                    Click to place stars. Watch them connect. Share your creation with the world. 
+                    It takes 60 seconds to make something beautiful.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <button onclick="scrollToCanvas()" class="btn-primary px-8 py-3 rounded-full font-semibold flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        Start Creating
+                    </button>
+                    <button onclick="showExamples()" class="btn-secondary px-8 py-3 rounded-full font-semibold flex items-center gap-2">
+                        <i data-lucide="image" class="w-5 h-5"></i>
+                        See Examples
+                    </button>
+                </div>
+                <div class="flex items-center gap-6 text-sm text-warm-gray pt-4">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-burnt-orange"></i>
+                        No signup required
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-burnt-orange"></i>
+                        Free forever
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Example Constellation -->
+            <div class="example-constellation">
+                <canvas id="exampleCanvas" width="500" height="500" class="constellation-canvas w-full"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Canvas Creator Section -->
+    <section id="create" class="bg-white py-12 sm:py-20">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6">
+            <div class="text-center mb-8">
+                <h3 class="text-3xl font-bold text-dark-navy mb-3">Your Canvas</h3>
+                <p class="text-warm-gray">Click anywhere to place stars. They'll connect automatically.</p>
+            </div>
+
+            <!-- Main Canvas -->
+            <div class="mb-6">
+                <canvas id="mainCanvas" width="1080" height="1080" class="constellation-canvas w-full max-w-2xl mx-auto"></canvas>
+            </div>
+
+            <!-- Controls -->
+            <div class="space-y-6 max-w-2xl mx-auto">
+                <!-- Text Input -->
+                <div>
+                    <label for="constellationName" class="block text-sm font-medium text-warm-gray mb-2">
+                        Add a title (optional)
+                    </label>
+                    <input 
+                        type="text" 
+                        id="constellationName" 
+                        placeholder="My Constellation"
+                        maxlength="30"
+                        class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-burnt-orange transition-colors"
+                    >
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-4 justify-center">
+                    <button onclick="clearCanvas()" class="px-6 py-3 bg-gray-200 text-warm-gray rounded-lg font-semibold hover:bg-gray-300 transition-all flex items-center gap-2">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        Clear
+                    </button>
+                    <button onclick="undoLast()" class="px-6 py-3 bg-gray-200 text-warm-gray rounded-lg font-semibold hover:bg-gray-300 transition-all flex items-center gap-2">
+                        <i data-lucide="undo" class="w-5 h-5"></i>
+                        Undo
+                    </button>
+                    <button onclick="downloadImage()" class="btn-primary px-8 py-3 rounded-lg font-semibold flex items-center gap-2">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                        Download Image
+                    </button>
+                </div>
+
+                <!-- Share Buttons -->
+                <div class="flex flex-wrap gap-4 justify-center pt-4">
+                    <button onclick="shareToTwitter()" class="btn-secondary px-6 py-3 rounded-lg font-semibold flex items-center gap-2">
+                        <i data-lucide="twitter" class="w-5 h-5"></i>
+                        Share to Twitter
+                    </button>
+                    <button onclick="shareToInstagram()" class="btn-secondary px-6 py-3 rounded-lg font-semibold flex items-center gap-2">
+                        <i data-lucide="instagram" class="w-5 h-5"></i>
+                        Share to Instagram
+                    </button>
+                </div>
+
+                <!-- Star Counter -->
+                <div class="text-center text-sm text-warm-gray">
+                    <span id="starCount">0</span> stars placed
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Examples Section -->
+    <section id="examples" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
+        <div class="text-center mb-12">
+            <h3 class="text-3xl font-bold text-dark-navy mb-3">Community Creations</h3>
+            <p class="text-warm-gray">Made by people like you in under a minute</p>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-4 rounded-xl shadow-md">
+                <div class="aspect-square bg-gradient-to-b from-gray-900 to-gray-800 rounded-lg mb-3"></div>
+                <p class="text-center text-warm-gray text-sm">The Big Dipper</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-md">
+                <div class="aspect-square bg-gradient-to-b from-gray-900 to-gray-800 rounded-lg mb-3"></div>
+                <p class="text-center text-warm-gray text-sm">Orion's Belt</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-md">
+                <div class="aspect-square bg-gradient-to-b from-gray-900 to-gray-800 rounded-lg mb-3"></div>
+                <p class="text-center text-warm-gray text-sm">My Dog ✨</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-dark-navy text-cream py-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center">
+            <p class="text-lg mb-4">Built with ✨ by DrawAndShare</p>
+            <p class="text-sm opacity-75">Create. Share. Inspire.</p>
+            <div class="mt-6 flex justify-center gap-6">
+                <a href="#" class="hover:text-burnt-orange transition-colors">Twitter</a>
+                <a href="#" class="hover:text-burnt-orange transition-colors">Instagram</a>
+                <a href="#" class="hover:text-burnt-orange transition-colors">GitHub</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Canvas setup
+        const mainCanvas = document.getElementById('mainCanvas');
+        const mainCtx = mainCanvas.getContext('2d');
+        const exampleCanvas = document.getElementById('exampleCanvas');
+        const exampleCtx = exampleCanvas.getContext('2d');
+
+        let stars = [];
+        const STAR_RADIUS = 4;
+        const LINE_COLOR = 'rgba(255, 249, 240, 0.3)';
+        const STAR_COLOR = '#FFF9F0';
+
+        // Draw example constellation on load
+        function drawExampleConstellation() {
+            const exampleStars = [
+                { x: 100, y: 100 },
+                { x: 180, y: 120 },
+                { x: 250, y: 100 },
+                { x: 320, y: 150 },
+                { x: 200, y: 200 },
+                { x: 280, y: 250 },
+                { x: 150, y: 280 },
+                { x: 100, y: 220 }
+            ];
+
+            // Draw lines
+            exampleCtx.strokeStyle = LINE_COLOR;
+            exampleCtx.lineWidth = 2;
+            exampleCtx.beginPath();
+            exampleStars.forEach((star, i) => {
+                if (i === 0) {
+                    exampleCtx.moveTo(star.x, star.y);
+                } else {
+                    exampleCtx.lineTo(star.x, star.y);
+                }
+            });
+            exampleCtx.closePath();
+            exampleCtx.stroke();
+
+            // Draw stars
+            exampleStars.forEach(star => {
+                exampleCtx.fillStyle = STAR_COLOR;
+                exampleCtx.beginPath();
+                exampleCtx.arc(star.x, star.y, STAR_RADIUS, 0, Math.PI * 2);
+                exampleCtx.fill();
+                
+                // Glow effect
+                exampleCtx.shadowColor = STAR_COLOR;
+                exampleCtx.shadowBlur = 10;
+                exampleCtx.fill();
+                exampleCtx.shadowBlur = 0;
+            });
+        }
+
+        // Main canvas click handler
+        mainCanvas.addEventListener('click', (e) => {
+            const rect = mainCanvas.getBoundingClientRect();
+            const scaleX = mainCanvas.width / rect.width;
+            const scaleY = mainCanvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+
+            stars.push({ x, y });
+            redrawCanvas();
+            updateStarCount();
+        });
+
+        function redrawCanvas() {
+            // Clear canvas
+            mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+            // Draw lines connecting stars
+            if (stars.length > 1) {
+                mainCtx.strokeStyle = LINE_COLOR;
+                mainCtx.lineWidth = 3;
+                mainCtx.beginPath();
+                stars.forEach((star, i) => {
+                    if (i === 0) {
+                        mainCtx.moveTo(star.x, star.y);
+                    } else {
+                        mainCtx.lineTo(star.x, star.y);
+                    }
+                });
+                mainCtx.stroke();
+            }
+
+            // Draw stars
+            stars.forEach(star => {
+                mainCtx.fillStyle = STAR_COLOR;
+                mainCtx.beginPath();
+                mainCtx.arc(star.x, star.y, STAR_RADIUS * 2, 0, Math.PI * 2);
+                mainCtx.fill();
+                
+                // Glow effect
+                mainCtx.shadowColor = STAR_COLOR;
+                mainCtx.shadowBlur = 15;
+                mainCtx.fill();
+                mainCtx.shadowBlur = 0;
+            });
+        }
+
+        function clearCanvas() {
+            stars = [];
+            redrawCanvas();
+            updateStarCount();
+        }
+
+        function undoLast() {
+            if (stars.length > 0) {
+                stars.pop();
+                redrawCanvas();
+                updateStarCount();
+            }
+        }
+
+        function updateStarCount() {
+            document.getElementById('starCount').textContent = stars.length;
+        }
+
+        function downloadImage() {
+            if (stars.length === 0) {
+                alert('Please add some stars first!');
+                return;
+            }
+
+            // Create a new canvas for export with watermark
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = 1080;
+            exportCanvas.height = 1080;
+            const exportCtx = exportCanvas.getContext('2d');
+
+            // Draw main canvas content
+            exportCtx.drawImage(mainCanvas, 0, 0);
+
+            // Add title if provided
+            const title = document.getElementById('constellationName').value;
+            if (title) {
+                exportCtx.fillStyle = STAR_COLOR;
+                exportCtx.font = '48px Merriweather';
+                exportCtx.textAlign = 'center';
+                exportCtx.fillText(title, 540, 100);
+            }
+
+            // Add watermark
+            exportCtx.fillStyle = 'rgba(255, 249, 240, 0.6)';
+            exportCtx.font = '20px Inter';
+            exportCtx.textAlign = 'center';
+            exportCtx.fillText('Made with DrawAndShare ✨', 540, 1040);
+
+            // Download
+            const link = document.createElement('a');
+            link.download = `constellation-${Date.now()}.png`;
+            link.href = exportCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function shareToTwitter() {
+            const text = 'I just created my constellation on DrawAndShare! ✨';
+            const url = 'https://drawandshare.com';
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+        }
+
+        function shareToInstagram() {
+            alert('Download your constellation and share it on Instagram! Tag us @drawandshare ✨');
+        }
+
+        function scrollToCanvas() {
+            document.getElementById('create').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showExamples() {
+            document.getElementById('examples').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Initialize
+        drawExampleConstellation();
+    </script>
+</body>
+</html>
